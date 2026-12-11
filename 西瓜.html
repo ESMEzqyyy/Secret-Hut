@@ -1,0 +1,1131 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>🍉 西瓜的秘密小屋 · 室内外双场景</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{
+    margin:0;padding:0;height:100%;overflow:hidden;
+    background:#c4dbe8;
+    font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+    user-select:none;
+  }
+  #app{position:fixed;inset:0;}
+  #app canvas{display:block;}
+
+  /* ---------- 左上角标题 ---------- */
+  .brand{
+    position:fixed;left:24px;top:22px;z-index:20;
+    display:flex;gap:12px;align-items:center;
+    padding:12px 20px 12px 14px;
+    background:rgba(255,255,255,.65);
+    backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+    border-radius:20px;
+    box-shadow:0 10px 30px rgba(120,160,180,.15),inset 0 1px 0 rgba(255,255,255,.9);
+    border:1px solid rgba(255,255,255,.6);
+    transition:background .6s,box-shadow .6s;
+  }
+  .brand .emoji{font-size:26px;line-height:1;filter:drop-shadow(0 2px 4px rgba(0,0,0,.1));}
+  .brand h1{margin:0;font-size:16px;font-weight:800;color:#3a6e85;letter-spacing:.5px;}
+  .brand p{margin:3px 0 0;font-size:11.5px;color:#7299aa;font-weight:500;letter-spacing:.3px;}
+  .brand.night{
+    background:rgba(30,32,62,.65);
+    box-shadow:0 10px 30px rgba(80,110,255,.2),inset 0 1px 0 rgba(255,255,255,.12);
+    border-color:rgba(255,255,255,.12);
+  }
+  .brand.night h1{color:#a8d4f0;}
+  .brand.night p{color:#9aa4d8;}
+
+  /* ---------- 右下角昼夜切换 ---------- */
+  .mode-btn{
+    position:fixed;right:26px;bottom:26px;z-index:30;
+    display:flex;align-items:center;gap:10px;
+    padding:15px 26px 15px 18px;
+    border:none;border-radius:999px;
+    background:rgba(255,255,255,.85);
+    backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+    box-shadow:0 12px 34px rgba(120,160,180,.3),inset 0 1px 0 #fff;
+    cursor:pointer;
+    font-size:15.5px;font-weight:800;color:#3a6e85;
+    font-family:inherit;letter-spacing:.5px;
+    transition:transform .3s cubic-bezier(.22,1,.36,1),background .5s,color .5s,box-shadow .5s;
+  }
+  .mode-btn:hover{transform:translateY(-3px) scale(1.04);}
+  .mode-btn:active{transform:scale(.96);}
+  .mode-btn.night{
+    background:rgba(36,38,72,.85);color:#ffd0e4;
+    box-shadow:0 12px 34px rgba(90,120,255,.4),inset 0 1px 0 rgba(255,255,255,.16);
+  }
+  .mode-icon{font-size:20px;line-height:1;display:inline-block;transition:transform .5s cubic-bezier(.22,1,.36,1);}
+  .mode-btn.night .mode-icon{transform:rotate(-25deg) scale(1.1);}
+
+  /* ---------- 信息卡片 ---------- */
+  .card{
+    position:fixed;left:26px;bottom:26px;z-index:25;
+    width:min(380px,calc(100vw - 52px));
+    padding:22px 24px 20px;
+    background:rgba(255,255,255,.88);
+    backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+    border-radius:24px;
+    border:1px solid rgba(255,255,255,.8);
+    box-shadow:0 24px 60px rgba(120,160,180,.25),inset 0 1px 0 #fff;
+    opacity:0;pointer-events:none;
+    transform:translateY(24px) scale(.96);
+    transition:opacity .45s cubic-bezier(.22,1,.36,1),transform .45s cubic-bezier(.22,1,.36,1),
+               background .5s,box-shadow .5s,border-color .5s;
+  }
+  .card.show{opacity:1;pointer-events:auto;transform:translateY(0) scale(1);}
+  .card.night{
+    background:rgba(34,36,68,.88);
+    border-color:rgba(255,255,255,.12);
+    box-shadow:0 24px 60px rgba(70,100,255,.35),inset 0 1px 0 rgba(255,255,255,.14);
+  }
+  .card h2{margin:0 0 8px;font-size:19px;font-weight:800;color:#3a6e85;letter-spacing:.4px;}
+  .card.night h2{color:#a8d4f0;}
+  .card p{margin:0 0 18px;font-size:13.5px;line-height:1.75;color:#638999;font-weight:500;}
+  .card.night p{color:#a8b0dd;}
+  .card .close{
+    position:absolute;right:16px;top:16px;
+    width:28px;height:28px;border-radius:50%;border:none;
+    background:rgba(120,160,180,.18);color:#3b7a9e;
+    font-size:13px;font-weight:800;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;
+    transition:background .25s,transform .25s;font-family:inherit;
+  }
+  .card .close:hover{background:rgba(120,160,180,.34);transform:rotate(90deg);}
+  .card.night .close{background:rgba(150,175,255,.18);color:#a8b8ff;}
+  .back-btn{
+    display:inline-flex;align-items:center;gap:6px;
+    padding:10px 20px;border-radius:999px;border:none;
+    background:linear-gradient(135deg,#8dbed6,#6a9cbe);
+    color:#fff;font-size:13px;font-weight:800;letter-spacing:.4px;
+    cursor:pointer;font-family:inherit;
+    box-shadow:0 8px 20px rgba(106,156,190,.35);
+    transition:transform .25s cubic-bezier(.22,1,.36,1),box-shadow .25s;
+  }
+  .back-btn:hover{transform:translateY(-2px);box-shadow:0 12px 26px rgba(106,156,190,.45);}
+  .back-btn:active{transform:scale(.96);}
+
+  /* ---------- 底部提示 ---------- */
+  .hint{
+    position:fixed;left:50%;bottom:26px;transform:translateX(-50%);
+    z-index:10;font-size:11.5px;color:#7299aa;font-weight:600;letter-spacing:.6px;
+    padding:8px 18px;border-radius:999px;
+    background:rgba(255,255,255,.45);backdrop-filter:blur(10px);
+    pointer-events:none;transition:opacity .6s,color .6s,background .6s;
+    white-space:nowrap;
+  }
+  .hint.night{color:#93a0d0;background:rgba(40,44,80,.45);}
+  .hint.hide{opacity:0;}
+
+  /* ---------- 进入卧室 悬浮按钮 ---------- */
+  #enterRoomBtn {
+    position: fixed;
+    left: 50%; bottom: 15%;
+    transform: translateX(-50%) translateY(20px);
+    z-index: 100;
+    padding: 14px 32px;
+    background: rgba(255, 228, 235, 0.95);
+    backdrop-filter: blur(10px);
+    border: 2px solid #ffc2d4;
+    border-radius: 999px;
+    color: #d45d85;
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    cursor: pointer;
+    box-shadow: 0 10px 25px rgba(255, 150, 180, 0.4), inset 0 2px 0 rgba(255,255,255,0.8);
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    font-family: inherit;
+  }
+  #enterRoomBtn.show {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateX(-50%) translateY(0);
+  }
+  #enterRoomBtn:hover {
+    background: #ffdfe8;
+    transform: translateX(-50%) translateY(-3px) scale(1.05);
+    box-shadow: 0 14px 30px rgba(255, 150, 180, 0.5), inset 0 2px 0 rgba(255,255,255,0.9);
+  }
+
+  /* ---------- 返回海岛 按钮 ---------- */
+  #backOutdoorBtn {
+    position: fixed;
+    left: 24px; top: 90px;
+    z-index: 100;
+    padding: 12px 22px;
+    background: rgba(255, 255, 255, 0.9);
+    backdrop-filter: blur(10px);
+    border: 1px solid #ffd1de;
+    border-radius: 999px;
+    color: #d45d85;
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 8px 20px rgba(255, 160, 190, 0.3);
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(-10px);
+    transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    font-family: inherit;
+  }
+  #backOutdoorBtn.show {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateY(0);
+  }
+  #backOutdoorBtn:hover {
+    background: #fff;
+    transform: translateY(-2px) scale(1.05);
+    box-shadow: 0 12px 25px rgba(255, 160, 190, 0.4);
+  }
+
+  /* ---------- 场景过渡遮罩 ---------- */
+  #transitionMask {
+    position: fixed;
+    inset: 0;
+    background: #fff7f9;
+    z-index: 200;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.6s ease;
+  }
+  #transitionMask.active {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  @media (max-width:640px){
+    .brand{left:14px;top:14px;padding:10px 14px 10px 11px;gap:9px;border-radius:16px;}
+    .brand h1{font-size:13.5px;}
+    .brand p{font-size:10px;}
+    .brand .emoji{font-size:21px;}
+    .mode-btn{right:14px;bottom:16px;padding:12px 20px 12px 15px;font-size:13.5px;}
+    .card{left:14px;bottom:84px;width:calc(100vw - 28px);padding:18px 18px 16px;border-radius:20px;}
+    .card h2{font-size:16.5px;}
+    .card p{font-size:12.5px;}
+    .hint{display:none;}
+    #enterRoomBtn{bottom: 20%;}
+    #backOutdoorBtn{left: 14px; top: 75px;}
+  }
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<div class="brand" id="brand">
+  <div class="emoji">🍉</div>
+  <div>
+    <h1>西瓜的秘密小屋</h1>
+    <p>Mediterranean Island · 点发光按钮进房间</p>
+  </div>
+</div>
+
+<div class="card" id="card">
+  <button class="close" id="closeBtn">✕</button>
+  <h2 id="cardTitle"></h2>
+  <p id="cardDesc"></p>
+  <button class="back-btn" id="cardBackBtn">← 返回全景</button>
+</div>
+
+<button class="mode-btn" id="modeBtn">
+  <span class="mode-icon">☀️</span>
+  <span class="mode-text">白天</span>
+</button>
+
+<div class="hint" id="hint">拖动旋转 · 滚轮缩放 · 点击发光按钮进入房间</div>
+
+<!-- 悬浮进入卧室按钮 -->
+<button id="enterRoomBtn">✨ 进入卧室 ✨</button>
+<!-- 返回海岛按钮 -->
+<button id="backOutdoorBtn">🏝️ 返回海岛</button>
+<!-- 场景过渡遮罩 -->
+<div id="transitionMask"></div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+/* ============================================================
+   1. 基础环境
+============================================================ */
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+document.getElementById('app').appendChild(renderer.domElement);
+const dom = renderer.domElement;
+dom.style.cursor = 'grab';
+
+const scene = new THREE.Scene();
+// 初始为外部海岛的海雾
+scene.fog = new THREE.FogExp2(0xc4dbe8, 0.008);
+
+const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 1000);
+
+// 定义外部与内部视角参数
+const OUTDOOR_CAM = { pos: new THREE.Vector3(15, 11, 22), target: new THREE.Vector3(0, 3.8, 0), minD: 10, maxD: 50 };
+const INDOOR_CAM = { pos: new THREE.Vector3(0, 4.5, 8), target: new THREE.Vector3(0, 2.5, -2), minD: 3, maxD: 16 };
+
+camera.position.copy(OUTDOOR_CAM.pos);
+
+const controls = new OrbitControls(camera, dom);
+controls.target.copy(OUTDOOR_CAM.target);
+controls.enableDamping = true;
+controls.dampingFactor = 0.075;
+controls.minDistance = OUTDOOR_CAM.minD;
+controls.maxDistance = OUTDOOR_CAM.maxD;
+controls.maxPolarAngle = Math.PI * 0.49;
+controls.enablePan = false;
+controls.rotateSpeed = 0.7;
+controls.zoomSpeed = 0.85;
+controls.update();
+
+/* ============================================================
+   2. 场景组定义（外部与内部）
+============================================================ */
+const outdoorGroup = new THREE.Group();
+const indoorGroup = new THREE.Group();
+scene.add(outdoorGroup);
+scene.add(indoorGroup);
+indoorGroup.visible = false;
+
+// 室内环境的灯光（独立于室外）
+const indoorAmbient = new THREE.AmbientLight(0xfff0f5, 0.65);
+const indoorHemi = new THREE.HemisphereLight(0xffe4ea, 0xf5d1dc, 0.5);
+const indoorPoint = new THREE.PointLight(0xfff5e6, 1.2, 25, 1.5);
+indoorPoint.position.set(0, 5, 2);
+indoorPoint.castShadow = true;
+indoorPoint.shadow.mapSize.set(1024, 1024);
+indoorPoint.shadow.bias = -0.001;
+indoorGroup.add(indoorAmbient, indoorHemi, indoorPoint);
+
+/* ============================================================
+   3. 外部环境：天空、海、灯光
+============================================================ */
+const skyUniforms = {
+  topColor: { value: new THREE.Color('#a2c2d6') },
+  bottomColor: { value: new THREE.Color('#e6f0f5') },
+  offset: { value: 34.0 },
+  exponent: { value: 0.65 }
+};
+const sky = new THREE.Mesh(
+  new THREE.SphereGeometry(320, 32, 18),
+  new THREE.ShaderMaterial({
+    uniforms: skyUniforms,
+    vertexShader: `varying vec3 vWorldPosition; void main(){ vec4 wp = modelMatrix * vec4(position, 1.0); vWorldPosition = wp.xyz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `uniform vec3 topColor; uniform vec3 bottomColor; uniform float offset; uniform float exponent; varying vec3 vWorldPosition; void main(){ float h = normalize(vWorldPosition + vec3(0.0, offset, 0.0)).y; float f = pow(max(h, 0.0), exponent); gl_FragColor = vec4(mix(bottomColor, topColor, f), 1.0); }`,
+    side: THREE.BackSide, depthWrite: false
+  })
+);
+outdoorGroup.add(sky);
+
+const hemi = new THREE.HemisphereLight(0xdcebf5, 0xd6e4e8, 0.85);
+scene.add(hemi); // 室外灯光放scene，因为室内有自己的，可以通过visible控制
+const ambient = new THREE.AmbientLight(0xfff6eb, 0.45);
+scene.add(ambient);
+const sun = new THREE.DirectionalLight(0xfff4e0, 2.2);
+sun.position.set(18, 25, 15);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.near = 1;
+sun.shadow.camera.far = 100;
+sun.shadow.camera.left = -25;
+sun.shadow.camera.right = 25;
+sun.shadow.camera.top = 25;
+sun.shadow.camera.bottom = -25;
+sun.shadow.bias = -0.0005;
+sun.shadow.normalBias = 0.02;
+scene.add(sun);
+
+// 海水
+const seaMat = new THREE.MeshStandardMaterial({ color: 0x7ab3c9, roughness: 0.15, metalness: 0.1, transparent: true, opacity: 0.85 });
+const sea = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), seaMat);
+sea.rotation.x = -Math.PI / 2;
+sea.position.y = -0.4;
+sea.receiveShadow = true;
+outdoorGroup.add(sea);
+
+// 沙滩孤岛
+const islandGeo = new THREE.CylinderGeometry(10, 11, 1.6, 48);
+const pos = islandGeo.attributes.position;
+for (let i = 0; i < pos.count; i++) {
+  const x = pos.getX(i), z = pos.getZ(i);
+  const dist = Math.sqrt(x*x + z*z);
+  if (dist > 9) {
+    const noise = Math.sin(x * 0.6) * Math.cos(z * 0.6) * 0.6;
+    pos.setX(i, x + x * noise * 0.04);
+    pos.setZ(i, z + z * noise * 0.04);
+    pos.setY(i, pos.getY(i) + noise * 0.1);
+  }
+}
+islandGeo.computeVertexNormals();
+const matIsland = new THREE.MeshStandardMaterial({ color: 0xf2ede4, roughness: 1 });
+const island = new THREE.Mesh(islandGeo, matIsland);
+island.position.y = 0.3;
+island.receiveShadow = true;
+island.castShadow = true;
+outdoorGroup.add(island);
+
+// 礁石
+const rockMat = new THREE.MeshStandardMaterial({ color: 0xcccccc, roughness: 1 });
+for (let i = 0; i < 12; i++) {
+  const r = new THREE.Mesh(new THREE.DodecahedronGeometry(0.2 + Math.random() * 0.4), rockMat);
+  const angle = Math.random() * Math.PI * 2;
+  const dist = 10 + Math.random() * 1.5;
+  r.position.set(Math.cos(angle) * dist, 0.0, Math.sin(angle) * dist);
+  r.rotation.set(Math.random(), Math.random(), Math.random());
+  r.castShadow = true; r.receiveShadow = true;
+  outdoorGroup.add(r);
+}
+
+/* ============================================================
+   4. 外部建筑
+============================================================ */
+const house = new THREE.Group();
+outdoorGroup.add(house);
+
+const matWall   = new THREE.MeshStandardMaterial({ color: 0xf4f1ec, roughness: 0.95 });
+const matRoof   = new THREE.MeshStandardMaterial({ color: 0xc96a50, roughness: 0.85 });
+const matTrim   = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7 });
+const matDoor   = new THREE.MeshStandardMaterial({ color: 0x8baecd, roughness: 0.5 });
+const matWindow = new THREE.MeshStandardMaterial({ color: 0x9ccbe6, emissive: new THREE.Color('#a4d4f0'), emissiveIntensity: 0.15, roughness: 0.2, metalness: 0.1 });
+const matShutter = new THREE.MeshStandardMaterial({ color: 0x7e9fb8, roughness: 0.6 });
+const matWood   = new THREE.MeshStandardMaterial({ color: 0xbfa38e, roughness: 0.9 });
+
+const f1 = new THREE.Mesh(new THREE.BoxGeometry(7.0, 4.2, 6.4), matWall);
+f1.position.set(1.6, 2.1, 0); f1.castShadow = true; f1.receiveShadow = true; house.add(f1);
+
+const f2 = new THREE.Mesh(new THREE.BoxGeometry(7.0, 3.4, 6.4), matWall);
+f2.position.set(1.6, 5.9, 0); f2.castShadow = true; f2.receiveShadow = true; house.add(f2);
+
+const wing = new THREE.Mesh(new THREE.BoxGeometry(5.2, 3.2, 5.4), matWall);
+wing.position.set(-4.8, 1.6, 0.4); wing.castShadow = true; wing.receiveShadow = true; house.add(wing);
+
+// 屋顶：人字形双坡
+const roofShape = new THREE.Shape();
+roofShape.moveTo(-3.6, 0); roofShape.lineTo(3.6, 0); roofShape.lineTo(0, 2.2); roofShape.lineTo(-3.6, 0);
+const roofGeo = new THREE.ExtrudeGeometry(roofShape, { depth: 6.8, bevelEnabled: true, bevelThickness: 0.1, bevelSize: 0.1, bevelSegments: 1 });
+roofGeo.translate(0, 0, -3.4);
+const roof = new THREE.Mesh(roofGeo, matRoof);
+roof.position.set(1.6, 7.6, 0); roof.castShadow = true; roof.receiveShadow = true; house.add(roof);
+
+const roofEdges = new THREE.LineSegments(new THREE.EdgesGeometry(roofGeo, 20), new THREE.LineBasicMaterial({ color: 0xa04430 }));
+roofEdges.position.copy(roof.position); house.add(roofEdges);
+
+const wingParapet = new THREE.Mesh(new THREE.BoxGeometry(5.3, 0.25, 5.5), matTrim);
+wingParapet.position.set(-4.8, 3.2, 0.4); wingParapet.castShadow = true; house.add(wingParapet);
+
+// 窗户生成器
+function makeWindow(w, h, withShutter = false) {
+  const g = new THREE.Group();
+  const t = 0.12;
+  const glass = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.05), matWindow); g.add(glass);
+  const top = new THREE.Mesh(new THREE.BoxGeometry(w + t * 2, t, 0.1), matTrim); top.position.set(0, h / 2 + t / 2, 0.02); g.add(top);
+  const bot = top.clone(); bot.position.y = -h / 2 - t / 2; g.add(bot);
+  const lft = new THREE.Mesh(new THREE.BoxGeometry(t, h, 0.1), matTrim); lft.position.set(-w / 2 - t / 2, 0, 0.02); g.add(lft);
+  const rgt = lft.clone(); rgt.position.x = w / 2 + t / 2; g.add(rgt);
+  const barV = new THREE.Mesh(new THREE.BoxGeometry(0.06, h, 0.08), matTrim); barV.position.z = 0.02; g.add(barV);
+  if (withShutter) {
+    for (let side of [-1, 1]) {
+      const shutter = new THREE.Mesh(new THREE.BoxGeometry(w * 0.45, h * 0.95, 0.04), matShutter);
+      shutter.position.set(side * (w * 0.5 + t + w * 0.225), 0, 0.05); g.add(shutter);
+      for (let i = 0; i < 6; i++) {
+        const slat = new THREE.Mesh(new THREE.BoxGeometry(w * 0.4, 0.03, 0.02), matTrim);
+        slat.position.set(side * (w * 0.5 + t + w * 0.225), -h * 0.35 + i * h * 0.14, 0.08); g.add(slat);
+      }
+    }
+  }
+  return g;
+}
+
+const winBed1 = makeWindow(1.0, 1.2, true); winBed1.position.set(0.0, 6.2, 3.21); house.add(winBed1);
+const winBed2 = makeWindow(1.0, 1.2, true); winBed2.position.set(3.2, 6.2, 3.21); house.add(winBed2);
+const winLiv1 = makeWindow(1.0, 1.2, true); winLiv1.position.set(-0.6, 2.4, 3.21); house.add(winLiv1);
+const winLiv2 = makeWindow(1.0, 1.2, true); winLiv2.position.set(3.8, 2.4, 3.21); house.add(winLiv2);
+const winDin = makeWindow(1.2, 1.2, true); winDin.position.set(-4.8, 2.0, 3.11); house.add(winDin);
+
+// 门
+const doorGroup = new THREE.Group();
+const doorFrame = new THREE.Mesh(new THREE.BoxGeometry(1.8, 2.6, 0.12), matTrim); doorFrame.position.set(0, 1.3, -0.04); doorGroup.add(doorFrame);
+const doorMeshL = new THREE.Mesh(new THREE.BoxGeometry(0.72, 2.4, 0.14), matDoor); doorMeshL.position.set(-0.4, 1.2, 0.02); doorMeshL.castShadow = true; doorGroup.add(doorMeshL);
+const doorMeshR = new THREE.Mesh(new THREE.BoxGeometry(0.72, 2.4, 0.14), matDoor); doorMeshR.position.set(0.4, 1.2, 0.02); doorMeshR.castShadow = true; doorGroup.add(doorMeshR);
+const doorGlass = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.8, 0.1), matWindow); doorGlass.position.set(0, 1.8, 0.06); doorGroup.add(doorGlass);
+const knob = new THREE.Mesh(new THREE.SphereGeometry(0.06, 12, 10), matTrim); knob.position.set(0.1, 1.1, 0.12); doorGroup.add(knob);
+doorGroup.position.set(1.6, 0.0, 3.26); house.add(doorGroup);
+
+// 遮阳篷
+const awning = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.8, 2.2, 16, 1, false, 0, Math.PI), matTrim);
+awning.rotation.z = Math.PI / 2; awning.rotation.y = Math.PI; awning.position.set(1.6, 2.7, 3.4); house.add(awning);
+
+// 装饰小物
+const sign1 = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.3), new THREE.MeshBasicMaterial({ color: 0x6a9cbe }));
+sign1.position.set(1.6, 2.7, 3.28); house.add(sign1);
+function makeAC() { const g = new THREE.Group(); g.add(new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.5, 0.4), matTrim)); return g; }
+const ac1 = makeAC(); ac1.position.set(-1.8, 3.4, 3.3); house.add(ac1);
+const ac2 = makeAC(); ac2.position.set(4.0, 4.2, 3.3); house.add(ac2);
+const satellite = new THREE.Group();
+const dish = new THREE.Mesh(new THREE.SphereGeometry(0.6, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), matTrim); dish.rotation.x = -Math.PI / 4; satellite.add(dish);
+satellite.position.set(5.4, 8.2, 0.5); house.add(satellite);
+
+function makePlant(x, y, z, sc, color) {
+  const g = new THREE.Group();
+  const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.15, 0.3, 12), matTrim); pot.position.y = 0.15; g.add(pot);
+  const plant = new THREE.Mesh(new THREE.SphereGeometry(0.3, 12, 10), new THREE.MeshStandardMaterial({ color, roughness: 1 })); plant.position.y = 0.5; g.add(plant);
+  g.position.set(x, y, z); g.scale.setScalar(sc); house.add(g);
+}
+makePlant(-0.5, 0.0, 3.8, 0.9, 0x8fa89b); makePlant(3.8, 0.0, 3.8, 0.9, 0x9bbaa6);
+
+// 庭院
+const parasol = new THREE.Group();
+const pPole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 2.4, 8), matTrim); pPole.position.y = 1.2; parasol.add(pPole);
+const pTop = new THREE.Mesh(new THREE.ConeGeometry(1.4, 0.5, 8), matTrim); pTop.position.y = 2.4; parasol.add(pTop);
+parasol.position.set(-6.5, 0.4, 3.2); house.add(parasol);
+
+const tableGroup = new THREE.Group();
+tableGroup.add(new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.08, 16), matWood));
+const tLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.8, 8), matWood); tLeg.position.y = -0.4; tableGroup.add(tLeg);
+tableGroup.position.set(-6.5, 0.8, 3.2); house.add(tableGroup);
+
+// 渔船
+function makeBoat(x, z, rotY) {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.5, 2.4, 12, 1, false, 0, Math.PI), matTrim);
+  body.rotation.z = Math.PI / 2; body.rotation.x = Math.PI; body.scale.z = 0.7; body.position.y = 0.2; g.add(body);
+  g.position.set(x, -0.1, z); g.rotation.y = rotY; outdoorGroup.add(g);
+}
+makeBoat(-9.5, -2.5, 0.7); makeBoat(-10.5, -0.5, 0.9);
+
+// 棕榈树
+const trunkMat = new THREE.MeshStandardMaterial({ color: 0x8f806f, roughness: 1 });
+const leafMat  = new THREE.MeshStandardMaterial({ color: 0x7b9c82, roughness: 1 });
+const leafMat2 = new THREE.MeshStandardMaterial({ color: 0x8cae92, roughness: 1 });
+const palm = new THREE.Group();
+const pTrunk = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.22, 3.8, 8), trunkMat); pTrunk.position.y = 1.9; palm.add(pTrunk);
+for (let i = 0; i < 7; i++) {
+  const angle = (i / 7) * Math.PI * 2;
+  const leaf = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.1, 2.0), leafMat);
+  leaf.position.set(Math.cos(angle) * 0.9, 3.7, Math.sin(angle) * 0.9);
+  leaf.rotation.y = -angle; leaf.rotation.z = 0.4; palm.add(leaf);
+  const leaf2 = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 1.6), leafMat2);
+  leaf2.position.set(Math.cos(angle) * 0.7, 3.5, Math.sin(angle) * 0.7);
+  leaf2.rotation.y = -angle + 0.3; leaf2.rotation.z = 0.7; palm.add(leaf2);
+}
+palm.position.set(8.8, 0.8, -1.0); palm.scale.setScalar(1.1); outdoorGroup.add(palm);
+
+// 海鸥
+const seagulls = [];
+function makeSeagull(x, y, z, speed, phase) {
+  const g = new THREE.Group();
+  const bodyMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8 });
+  const body = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.4, 6), bodyMat); body.rotation.x = Math.PI / 2; g.add(body);
+  const wingL = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.5, 4), new THREE.MeshStandardMaterial({ color: 0xe0e0e0, side: THREE.DoubleSide }));
+  wingL.rotation.z = Math.PI / 2; wingL.position.set(-0.2, 0.05, 0); g.add(wingL);
+  const wingR = wingL.clone(); wingR.position.x = 0.2; wingR.rotation.z = -Math.PI / 2; g.add(wingR);
+  g.position.set(x, y, z); g.userData = { baseX: x, baseY: y, baseZ: z, speed, phase };
+  outdoorGroup.add(g); seagulls.push(g);
+}
+makeSeagull(-5, 12, -10, 0.4, 0); makeSeagull(5, 14, -12, 0.5, Math.PI); makeSeagull(0, 11, -8, 0.6, Math.PI / 2);
+
+// 云朵
+const cloudMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, transparent: true, opacity: 0.95, emissive: 0xffffff, emissiveIntensity: 0.2 });
+const clouds = [];
+function makeCloud(x, y, z, sc) {
+  const g = new THREE.Group();
+  const n = 5 + Math.floor(Math.random() * 4);
+  for (let i = 0; i < n; i++) {
+    const r = 1.5 + Math.random() * 1.2;
+    const s = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 10), cloudMat);
+    s.position.set((i - n / 2) * 1.8 + Math.random() * 0.8, Math.random() * 0.8, (Math.random() - 0.5) * 1.5);
+    g.add(s);
+  }
+  g.position.set(x, y, z); g.scale.setScalar(sc); g.userData.baseX = x; g.userData.speed = 0.1 + Math.random() * 0.15;
+  outdoorGroup.add(g); clouds.push(g);
+}
+makeCloud(-15, 18, -25, 2.0); makeCloud(15, 20, -30, 2.5); makeCloud(25, 16, 5, 1.8); makeCloud(-25, 19, 10, 2.0);
+
+// 星星
+const starPositions = [];
+for (let i = 0; i < 600; i++) {
+  const r = 180; const phi = Math.acos(Math.random() * 0.94 + 0.06); const theta = Math.random() * Math.PI * 2;
+  starPositions.push(r * Math.sin(phi) * Math.cos(theta), r * Math.cos(phi), r * Math.sin(phi) * Math.sin(theta));
+}
+const starGeo = new THREE.BufferGeometry(); starGeo.setAttribute('position', new THREE.Float32BufferAttribute(starPositions, 3));
+const starMat = new THREE.PointsMaterial({ color: 0xffffff, size: 1.5, sizeAttenuation: true, transparent: true, opacity: 0, depthWrite: false });
+const stars = new THREE.Points(starGeo, starMat); outdoorGroup.add(stars);
+
+/* ============================================================
+   5. 外部发光热点
+============================================================ */
+function makeLabel(text, colorHex) {
+  const fontSize = 42, padX = 28, padY = 20;
+  const measure = document.createElement('canvas').getContext('2d');
+  const font = `800 ${fontSize}px "PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif`;
+  measure.font = font;
+  const tw = measure.measureText(text).width;
+  const w = Math.ceil(tw + padX * 2), h = Math.ceil(fontSize + padY * 2);
+  const cvs = document.createElement('canvas'); cvs.width = w * 2; cvs.height = h * 2;
+  const ctx = cvs.getContext('2d'); ctx.scale(2, 2);
+  const r = h / 2; ctx.beginPath(); ctx.moveTo(r, 0); ctx.lineTo(w - r, 0); ctx.arcTo(w, 0, w, r, r); ctx.lineTo(w, h - r); ctx.arcTo(w, h, w - r, h, r); ctx.lineTo(r, h); ctx.arcTo(0, h, 0, h - r, r); ctx.lineTo(0, r); ctx.arcTo(0, 0, r, 0, r); ctx.closePath();
+  ctx.fillStyle = 'rgba(255,255,255,0.92)'; ctx.fill(); ctx.lineWidth = 5; ctx.strokeStyle = '#' + new THREE.Color(colorHex).getHexString(); ctx.stroke();
+  ctx.fillStyle = '#3a6e85'; ctx.font = font; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, w / 2, h / 2 + 2);
+  const tex = new THREE.CanvasTexture(cvs); tex.anisotropy = 8; tex.minFilter = THREE.LinearFilter; tex.magFilter = THREE.LinearFilter;
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false }));
+  const scaleH = 0.52; sprite.scale.set(scaleH * (w / h), scaleH, 1); return sprite;
+}
+
+const hotspotDefs = [
+  { key: 'bedroom', emoji: '🛏️', label: '卧室', pos: [1.6, 6.2, 3.8], color: 0x8baecd },
+  { key: 'living',  emoji: '🛋️', label: '客厅', pos: [3.8, 2.4, 3.8], color: 0xc96a50 },
+  { key: 'dining',  emoji: '🍽️', label: '餐厅', pos: [-4.8, 2.0, 3.8], color: 0x6a9cbe },
+  { key: 'balcony', emoji: '🌿', label: '露台', pos: [-4.8, 3.5, 1.5], color: 0x7e9fb8 }
+];
+
+const hotspots = [];
+const hitMeshes = [];
+const hotspotGroup = new THREE.Group();
+outdoorGroup.add(hotspotGroup);
+
+for (const def of hotspotDefs) {
+  const g = new THREE.Group();
+  g.position.fromArray(def.pos);
+  const color = new THREE.Color(def.color);
+  const coreMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: color, emissiveIntensity: 2.0, roughness: 0.28, metalness: 0.1 });
+  const core = new THREE.Mesh(new THREE.SphereGeometry(0.2, 20, 16), coreMat); g.add(core);
+  const haloMat = new THREE.MeshBasicMaterial({ color: color, transparent: true, opacity: 0.2, depthWrite: false });
+  const halo = new THREE.Mesh(new THREE.SphereGeometry(0.38, 20, 16), haloMat); g.add(halo);
+  const hit = new THREE.Mesh(new THREE.SphereGeometry(0.65, 12, 10), new THREE.MeshBasicMaterial({ visible: false }));
+  hit.userData.key = def.key; g.add(hit); hitMeshes.push(hit);
+  const label = makeLabel(def.emoji + ' ' + def.label, def.color); label.position.set(0, 0.7, 0); g.add(label);
+  hotspotGroup.add(g);
+  hotspots.push({ group: g, core, halo, label, key: def.key, phase: Math.random() * Math.PI * 2 });
+}
+
+/* ============================================================
+   6. 内部场景：粉色棉花糖卧室
+============================================================ */
+// 材质定义
+const matFloor = new THREE.MeshStandardMaterial({ color: 0xd4a373, roughness: 0.9 }); // 木地板
+const matWallPink = new THREE.MeshStandardMaterial({ color: 0xffdae0, roughness: 0.95 }); // 淡粉墙
+const matCeiling = new THREE.MeshStandardMaterial({ color: 0xfff5f6, roughness: 0.9 }); // 奶白顶
+const matWhite = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7 });
+const matPink = new THREE.MeshStandardMaterial({ color: 0xffa6c9, roughness: 0.6 });
+const matWoodLight = new THREE.MeshStandardMaterial({ color: 0xf0dfc2, roughness: 0.9 });
+
+// 尺寸：宽12，深14，高5
+const RW = 12, RD = 14, RH = 5;
+
+// 地板
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(RW, RD), matFloor);
+floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; indoorGroup.add(floor);
+
+// 天花板
+const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(RW, RD), matCeiling);
+ceiling.rotation.x = Math.PI / 2; ceiling.position.y = RH; indoorGroup.add(ceiling);
+
+// 后墙
+const backWall = new THREE.Mesh(new THREE.BoxGeometry(RW, RH, 0.2), matWallPink);
+backWall.position.set(0, RH/2, -RD/2); backWall.receiveShadow = true; indoorGroup.add(backWall);
+
+// 左墙
+const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.2, RH, RD), matWallPink);
+leftWall.position.set(-RW/2, RH/2, 0); leftWall.receiveShadow = true; indoorGroup.add(leftWall);
+
+// 右墙
+const rightWall = new THREE.Mesh(new THREE.BoxGeometry(0.2, RH, RD), matWallPink);
+rightWall.position.set(RW/2, RH/2, 0); rightWall.receiveShadow = true; indoorGroup.add(rightWall);
+
+// 帮助生成贴图的函数（波点、木纹、海报）
+function createPolkaDotTexture(bgColor, dotColor) {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = bgColor; ctx.fillRect(0, 0, 256, 256);
+  ctx.fillStyle = dotColor;
+  for (let i = 0; i < 10; i++) {
+    for (let j = 0; j < 10; j++) {
+      ctx.beginPath(); ctx.arc(i * 25.6 + (j%2)*12.8, j * 25.6, 4, 0, Math.PI*2); ctx.fill();
+    }
+  }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 2); return t;
+}
+function createPosterTexture(type) {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 384;
+  const ctx = c.getContext('2d');
+  if (type === 'heart') {
+    ctx.fillStyle = '#ffd1dc'; ctx.fillRect(0,0,256,384);
+    ctx.fillStyle = '#ff7aa2'; ctx.font = 'bold 120px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('❤️', 128, 200);
+    ctx.fillStyle = '#d45d85'; ctx.font = 'bold 30px sans-serif'; ctx.fillText('LOVE', 128, 300);
+  } else if (type === 'star') {
+    ctx.fillStyle = '#e0f2fe'; ctx.fillRect(0,0,256,384);
+    ctx.fillStyle = '#ffca28'; ctx.font = 'bold 120px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('⭐', 128, 200);
+    ctx.fillStyle = '#0284c7'; ctx.font = 'bold 30px sans-serif'; ctx.fillText('DREAM', 128, 300);
+  } else {
+    ctx.fillStyle = '#f0fdf4'; ctx.fillRect(0,0,256,384);
+    ctx.fillStyle = '#4ade80'; ctx.font = 'bold 100px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🌿', 128, 200);
+    ctx.fillStyle = '#166534'; ctx.font = 'bold 30px sans-serif'; ctx.fillText('NATURE', 128, 300);
+  }
+  return new THREE.CanvasTexture(c);
+}
+
+const bedDotMat = new THREE.MeshStandardMaterial({ map: createPolkaDotTexture('#ffc4d4', '#ffffff'), roughness: 0.8 });
+
+// --- 床（靠左后角）---
+const bedGroup = new THREE.Group();
+bedGroup.position.set(-3.5, 0, -4.5);
+// 床架
+const bedFrame = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.4, 2.2), matWhite);
+bedFrame.position.y = 0.2; bedFrame.castShadow = true; bedGroup.add(bedFrame);
+// 床垫
+const mattress = new THREE.Mesh(new THREE.BoxGeometry(3.0, 0.3, 2.0), bedDotMat);
+mattress.position.y = 0.55; mattress.castShadow = true; bedGroup.add(mattress);
+// 被子
+const blanket = new THREE.Mesh(new THREE.BoxGeometry(3.1, 0.2, 1.3), matPink);
+blanket.position.set(0, 0.75, 0.3); blanket.castShadow = true; bedGroup.add(blanket);
+// 枕头
+const pillow1 = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.2, 0.5), new THREE.MeshStandardMaterial({color: 0xfff4cc, roughness: 0.9}));
+pillow1.position.set(-0.8, 0.7, -0.6); pillow1.rotation.x = 0.1; bedGroup.add(pillow1);
+const pillow2 = pillow1.clone(); pillow2.position.x = 0.8; bedGroup.add(pillow2);
+// 床头板
+const headboard = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.2, 0.2), matWhite);
+headboard.position.set(0, 0.8, -1.1); headboard.castShadow = true; bedGroup.add(headboard);
+indoorGroup.add(bedGroup);
+
+// --- 窗户、碎花窗帘 ---
+const windowGlass = new THREE.Mesh(new THREE.BoxGeometry(3.0, 2.5, 0.1), new THREE.MeshStandardMaterial({ color: 0xd4f0ff, transparent: true, opacity: 0.6 }));
+windowGlass.position.set(0, 3.0, -RD/2 + 0.05); indoorGroup.add(windowGlass);
+const windowFrame = new THREE.Mesh(new THREE.BoxGeometry(3.2, 2.7, 0.15), matWhite);
+windowFrame.position.set(0, 3.0, -RD/2 + 0.1); indoorGroup.add(windowFrame);
+
+// 碎花窗帘（用带图案的布片）
+const curtainMat = new THREE.MeshStandardMaterial({ color: 0xffe4ea, roughness: 0.9 });
+const curtainL = new THREE.Mesh(new THREE.BoxGeometry(0.6, 2.8, 0.1), curtainMat);
+curtainL.position.set(-1.8, 3.0, -RD/2 + 0.2); indoorGroup.add(curtainL);
+const curtainR = curtainL.clone(); curtainR.position.x = 1.8; indoorGroup.add(curtainR);
+
+// --- 靠窗沙发（窗下）---
+const sofaGroup = new THREE.Group();
+sofaGroup.position.set(0, 0, -5.5);
+// 底座
+const sofaBase = new THREE.Mesh(new THREE.BoxGeometry(4.0, 0.4, 1.4), matWhite);
+sofaBase.position.y = 0.2; sofaBase.castShadow = true; sofaGroup.add(sofaBase);
+// 靠背
+const sofaBack = new THREE.Mesh(new THREE.BoxGeometry(4.0, 0.8, 0.3), matWhite);
+sofaBack.position.set(0, 0.6, -0.65); sofaBack.castShadow = true; sofaGroup.add(sofaBack);
+// 扶手
+const armL = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.6, 1.4), matWhite);
+armL.position.set(-1.85, 0.3, 0); sofaGroup.add(armL);
+const armR = armL.clone(); armR.position.x = 1.85; sofaGroup.add(armR);
+// 抱枕
+const cushionColors = [0xffb3c6, 0xffd6a5, 0xa5d8ff];
+for (let i = 0; i < 3; i++) {
+  const cushion = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.6, 0.2), new THREE.MeshStandardMaterial({ color: cushionColors[i], roughness: 0.9 }));
+  cushion.position.set(-1.2 + i * 1.2, 0.6, -0.3); cushion.rotation.x = -0.1; sofaGroup.add(cushion);
+}
+indoorGroup.add(sofaGroup);
+
+// --- 书桌区（两套，靠右侧墙）---
+function createDesk(x, z) {
+  const g = new THREE.Group();
+  g.position.set(x, 0, z);
+  // 桌面
+  const deskTop = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.1, 1.2), matWhite);
+  deskTop.position.y = 1.0; deskTop.castShadow = true; g.add(deskTop);
+  // 桌腿
+  for (let dx of [-1.0, 1.0]) for (let dz of [-0.5, 0.5]) {
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.0, 0.1), matWhite);
+    leg.position.set(dx, 0.5, dz); g.add(leg);
+  }
+  // 椅子
+  const chairGroup = new THREE.Group();
+  const seat = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.1, 0.6), matPink); seat.position.y = 0.5; chairGroup.add(seat);
+  const back = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.6, 0.1), matPink); back.position.set(0, 0.8, -0.25); chairGroup.add(back);
+  const cLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.5, 8), matWhite); cLeg.position.y = 0.25; chairGroup.add(cLeg);
+  chairGroup.position.set(0, 0, 0.8); g.add(chairGroup);
+  // 显示器
+  const monitorBase = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.05, 0.2), matWhite); monitorBase.position.set(0, 1.05, -0.4); g.add(monitorBase);
+  const monitorStand = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.3, 0.1), matWhite); monitorStand.position.set(0, 1.2, -0.4); g.add(monitorStand);
+  const screen = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.5, 0.05), matPink); screen.position.set(0, 1.45, -0.4); g.add(screen);
+  // 键盘
+  const kb = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.03, 0.25), matPink); kb.position.set(0, 1.06, -0.1); g.add(kb);
+  indoorGroup.add(g);
+}
+createDesk(4.8, -1.5);
+createDesk(4.8, 1.5);
+
+// --- 展示架（靠左墙）---
+const shelfGroup = new THREE.Group();
+shelfGroup.position.set(-5.5, 0, 0);
+const shelfBody = new THREE.Mesh(new THREE.BoxGeometry(0.4, 2.8, 1.5), matWhite);
+shelfBody.position.y = 1.4; shelfBody.castShadow = true; shelfGroup.add(shelfBody);
+// 隔板
+for (let i = 1; i <= 4; i++) {
+  const board = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.05, 1.5), matWoodLight);
+  board.position.set(0, i * 0.55, 0); shelfGroup.add(board);
+}
+// 手办摆件
+const toyColors = [0xff7aa2, 0x7ad0ff, 0xffd166, 0x9d79ff, 0x4ade80];
+for (let i = 0; i < 8; i++) {
+  const toy = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.2, 0.15), new THREE.MeshStandardMaterial({ color: toyColors[i % 5], roughness: 0.5 }));
+  toy.position.set(0.2, 0.65 + Math.floor(i/2)*0.55, -0.5 + (i%2)*0.8); shelfGroup.add(toy);
+}
+indoorGroup.add(shelfGroup);
+
+// --- 衣柜与衣架（靠左墙靠前）---
+const wardrobeGroup = new THREE.Group();
+wardrobeGroup.position.set(-5.2, 0, 3.5);
+const wardrobeBody = new THREE.Mesh(new THREE.BoxGeometry(1.5, 2.8, 1.5), matWhite);
+wardrobeBody.position.y = 1.4; wardrobeBody.castShadow = true; wardrobeGroup.add(wardrobeBody);
+const doorL = new THREE.Mesh(new THREE.BoxGeometry(0.6, 2.6, 0.05), matWoodLight); doorL.position.set(-0.35, 1.3, 0.76); wardrobeGroup.add(doorL);
+const doorR = doorL.clone(); doorR.position.x = 0.35; wardrobeGroup.add(doorR);
+indoorGroup.add(wardrobeGroup);
+
+// 衣架
+const rackGroup = new THREE.Group();
+rackGroup.position.set(-4.0, 0, 5.0);
+const rackPole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.2, 8), matWhite); rackPole.position.y = 1.1; rackGroup.add(rackPole);
+const rackTop = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.5, 8), matWhite); rackTop.rotation.z = Math.PI/2; rackTop.position.y = 2.1; rackGroup.add(rackTop);
+// 挂着的衣服
+for (let i = 0; i < 4; i++) {
+  const cloth = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.8, 0.05), new THREE.MeshStandardMaterial({ color: toyColors[i+1], roughness: 0.9 }));
+  cloth.position.set(-0.5 + i * 0.35, 1.6, 0); rackGroup.add(cloth);
+}
+indoorGroup.add(rackGroup);
+
+// --- 房门（左前角）---
+const roomDoor = new THREE.Mesh(new THREE.BoxGeometry(1.0, 2.2, 0.1), matPink);
+roomDoor.position.set(-RW/2 + 0.1, 1.1, 4.0); indoorGroup.add(roomDoor);
+const doorKnob = new THREE.Mesh(new THREE.SphereGeometry(0.08, 12, 10), new THREE.MeshStandardMaterial({ color: 0xffd700, metalness: 0.8, roughness: 0.2 }));
+doorKnob.position.set(-RW/2 + 0.2, 1.2, 3.6); indoorGroup.add(doorKnob);
+
+// --- 小边桌（右前角）---
+const sideTable = new THREE.Group();
+sideTable.position.set(4.5, 0, 4.5);
+const stTop = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.1, 16), matWhite); stTop.position.y = 0.8; sideTable.add(stTop);
+const stLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.8, 12), matWoodLight); stLeg.position.y = 0.4; sideTable.add(stLeg);
+// 小闹钟
+const clock = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.08, 12), matPink); clock.rotation.x = Math.PI/2; clock.position.set(0, 0.95, 0); sideTable.add(clock);
+indoorGroup.add(sideTable);
+
+// --- 地毯（房间中央）---
+const rugGroup = new THREE.Group();
+rugGroup.position.set(0, 0.02, 1.5);
+const rugBase = new THREE.Mesh(new THREE.CircleGeometry(2.2, 32), new THREE.MeshStandardMaterial({ color: 0xffbed9, roughness: 1 }));
+rugBase.rotation.x = -Math.PI / 2; rugGroup.add(rugBase);
+const rugRing = new THREE.Mesh(new THREE.RingGeometry(1.7, 2.0, 32), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1 }));
+rugRing.rotation.x = -Math.PI / 2; rugRing.position.y = 0.01; rugGroup.add(rugRing);
+// 卡通图案（用几个简单的几何体拼）
+const starShape = new THREE.Shape();
+for (let i = 0; i < 10; i++) {
+  const r = i % 2 === 0 ? 0.4 : 0.15;
+  const a = (i / 10) * Math.PI * 2 - Math.PI / 2;
+  if (i === 0) starShape.moveTo(Math.cos(a)*r, Math.sin(a)*r);
+  else starShape.lineTo(Math.cos(a)*r, Math.sin(a)*r);
+}
+const rugStar = new THREE.Mesh(new THREE.ShapeGeometry(starShape), new THREE.MeshStandardMaterial({ color: 0xff7aa2, roughness: 1 }));
+rugStar.rotation.x = -Math.PI / 2; rugStar.position.y = 0.02; rugGroup.add(rugStar);
+indoorGroup.add(rugGroup);
+
+// --- 墙面装饰（海报、挂布、贴纸）---
+function createPoster(type, x, y, z, rotY) {
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 1.8), new THREE.MeshBasicMaterial({ map: createPosterTexture(type) }));
+  mesh.position.set(x, y, z); mesh.rotation.y = rotY; indoorGroup.add(mesh);
+}
+// 后墙海报
+createPoster('heart', -3.0, 3.5, -RD/2 + 0.11, 0);
+createPoster('star', 3.0, 3.5, -RD/2 + 0.11, 0);
+// 左墙挂布/贴纸
+createPoster('nature', -RW/2 + 0.11, 3.0, 0, Math.PI/2);
+
+// 添加一些散落的贴纸（小圆片）
+for (let i = 0; i < 5; i++) {
+  const sticker = new THREE.Mesh(new THREE.CircleGeometry(0.15, 12), new THREE.MeshBasicMaterial({ color: toyColors[i] }));
+  sticker.position.set(-RW/2 + 0.12, 2.0 + Math.random()*1.5, -2 + Math.random()*4); sticker.rotation.y = Math.PI/2; indoorGroup.add(sticker);
+}
+
+/* ============================================================
+   7. 交互与状态管理
+============================================================ */
+let isIndoor = false;
+let currentHoverKey = null;
+const raycaster = new THREE.Raycaster();
+const pointerNDC = new THREE.Vector2(-10, -10);
+
+// DOM 元素
+const enterRoomBtn = document.getElementById('enterRoomBtn');
+const backOutdoorBtn = document.getElementById('backOutdoorBtn');
+const transitionMask = document.getElementById('transitionMask');
+const brandEl = document.getElementById('brand');
+const modeBtn = document.getElementById('modeBtn');
+const hintEl = document.getElementById('hint');
+
+function updatePointer(e) {
+  pointerNDC.x = (e.clientX / window.innerWidth) * 2 - 1;
+  pointerNDC.y = -(e.clientY / window.innerHeight) * 2 + 1;
+}
+
+function pickKey() {
+  if (isIndoor) return null;
+  raycaster.setFromCamera(pointerNDC, camera);
+  const hits = raycaster.intersectObjects(hitMeshes, false);
+  return hits.length ? hits[0].object.userData.key : null;
+}
+
+dom.addEventListener('pointermove', (e) => {
+  if (isIndoor) return;
+  updatePointer(e);
+  const k = pickKey();
+  if (k !== currentHoverKey) {
+    currentHoverKey = k;
+    dom.style.cursor = k ? 'pointer' : 'grab';
+  }
+});
+
+let downPos = null;
+dom.addEventListener('pointerdown', (e) => {
+  if (isIndoor) return;
+  downPos = { x: e.clientX, y: e.clientY };
+  updatePointer(e);
+});
+
+dom.addEventListener('pointerup', (e) => {
+  if (isIndoor || !downPos) return;
+  const moved = Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y);
+  downPos = null;
+  if (moved > 8) return;
+  updatePointer(e);
+  const k = pickKey();
+  if (k === 'bedroom') {
+    // 弹出“进入卧室”按钮
+    enterRoomBtn.classList.add('show');
+    // 如果点击的是其他热点，隐藏“进入卧室”按钮并正常飞过去
+  } else if (k) {
+    enterRoomBtn.classList.remove('show');
+    const area = AREAS[k];
+    if (area) {
+      flyTo(area.cam, area.target, 1.4);
+      showCard(area);
+    }
+  } else {
+    // 点击空白处隐藏按钮
+    enterRoomBtn.classList.remove('show');
+  }
+});
+
+// 点击进入卧室
+enterRoomBtn.addEventListener('click', () => {
+  enterRoomBtn.classList.remove('show');
+  transitionMask.classList.add('active');
+  
+  setTimeout(() => {
+    // 切换场景
+    isIndoor = true;
+    outdoorGroup.visible = false;
+    indoorGroup.visible = true;
+    scene.fog = new THREE.FogExp2(0xfff7f9, 0.015); // 室内轻微粉雾
+    
+    // 隐藏室外UI
+    brandEl.style.opacity = '0';
+    brandEl.style.pointerEvents = 'none';
+    modeBtn.style.opacity = '0';
+    modeBtn.style.pointerEvents = 'none';
+    hintEl.classList.add('hide');
+    
+    // 重置相机到室内
+    camera.position.copy(INDOOR_CAM.pos);
+    controls.target.copy(INDOOR_CAM.target);
+    controls.minDistance = INDOOR_CAM.minD;
+    controls.maxDistance = INDOOR_CAM.maxD;
+    controls.maxPolarAngle = Math.PI * 0.48;
+    controls.enabled = true;
+    controls.update();
+    
+    // 显示返回按钮
+    backOutdoorBtn.classList.add('show');
+    
+    setTimeout(() => {
+      transitionMask.classList.remove('active');
+    }, 100);
+  }, 600);
+});
+
+// 点击返回海岛
+backOutdoorBtn.addEventListener('click', () => {
+  backOutdoorBtn.classList.remove('show');
+  transitionMask.classList.add('active');
+  
+  setTimeout(() => {
+    isIndoor = false;
+    outdoorGroup.visible = true;
+    indoorGroup.visible = false;
+    scene.fog = new THREE.FogExp2(0xc4dbe8, 0.008); // 恢复室外海雾
+    
+    // 恢复室外UI
+    brandEl.style.opacity = '1';
+    brandEl.style.pointerEvents = 'auto';
+    modeBtn.style.opacity = '1';
+    modeBtn.style.pointerEvents = 'auto';
+    
+    // 重置相机到室外
+    camera.position.copy(OUTDOOR_CAM.pos);
+    controls.target.copy(OUTDOOR_CAM.target);
+    controls.minDistance = OUTDOOR_CAM.minD;
+    controls.maxDistance = OUTDOOR_CAM.maxD;
+    controls.maxPolarAngle = Math.PI * 0.49;
+    controls.enabled = true;
+    controls.update();
+    
+    setTimeout(() => {
+      transitionMask.classList.remove('active');
+      hintEl.classList.remove('hide');
+    }, 100);
+  }, 600);
+});
+
+/* ============================================================
+   8. 其他UI与动画辅助
+============================================================ */
+const cardEl = document.getElementById('card');
+const cardTitle = document.getElementById('cardTitle');
+const cardDesc = document.getElementById('cardDesc');
+
+function showCard(area) {
+  cardTitle.textContent = area.title;
+  cardDesc.textContent = area.desc;
+  cardEl.classList.add('show');
+}
+function hideCard() { cardEl.classList.remove('show'); }
+document.getElementById('closeBtn').addEventListener('click', hideCard);
+document.getElementById('cardBackBtn').addEventListener('click', () => {
+  hideCard();
+  flyTo(OUTDOOR_CAM.pos.toArray(), OUTDOOR_CAM.target.toArray(), 1.4);
+});
+
+function flyTo(posArr, tgtArr, dur = 1.6) {
+  camAnim = {
+    from: camera.position.clone(), to: new THREE.Vector3().fromArray(posArr),
+    fromT: controls.target.clone(), toT: new THREE.Vector3().fromArray(tgtArr),
+    t: 0, dur
+  };
+  controls.enabled = false;
+}
+
+let camAnim = null;
+function easeInOutCubic(x) { return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; }
+
+// AREAS 定义
+const AREAS = {
+  living: { title: '🛋️ 客厅 · Living Room', desc: '一楼右侧是客厅，原木色的家具和蓝色玻璃门搭配得刚好。推开门就能走到海边，坐在台阶上发呆。', cam: [12.5, 5.5, 12.0], target: [3.8, 1.8, 2.0] },
+  dining: { title: '🍽️ 餐厅 · Dining Room', desc: '左侧平房是餐厅，窗边的小桌上摆着刚摘的柠檬。在这里吃早餐，阳光刚好洒在桌角。', cam: [-12.5, 5.5, 11.5], target: [-4.8, 1.8, 2.0] },
+  balcony: { title: '🌿 露台 · Terrace', desc: '侧翼的平顶露台，是看日落的最佳位置。遮阳伞下喝一杯冰饮，海风轻轻吹过棕榈树。', cam: [-10.5, 7.0, 9.5], target: [-4.8, 3.5, 1.5] }
+};
+
+/* ============================================================
+   9. 渲染循环
+============================================================ */
+const clock = new THREE.Clock();
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  const t = clock.elapsedTime;
+
+  // 外部动画
+  if (!isIndoor) {
+    sea.position.y = -0.4 + Math.sin(t * 0.5) * 0.04;
+    for (const gull of seagulls) {
+      const u = gull.userData;
+      gull.position.x = u.baseX + Math.sin(t * u.speed + u.phase) * 8;
+      gull.position.z = u.baseZ + Math.cos(t * u.speed + u.phase) * 5;
+      gull.position.y = u.baseY + Math.sin(t * 1.5 + u.phase) * 0.8;
+      gull.rotation.y = Math.sin(t * u.speed + u.phase) * 0.5;
+      gull.rotation.z = Math.sin(t * 3 + u.phase) * 0.2;
+    }
+    for (const c of clouds) {
+      c.position.x = c.userData.baseX + Math.sin(t * c.userData.speed * 0.2) * 4;
+    }
+    for (const h of hotspots) {
+      const p = Math.sin(t * 2.1 + h.phase) * 0.5 + 0.5;
+      const isHover = h.key === currentHoverKey;
+      const boost = isHover ? 1.35 : 1.0;
+      h.core.scale.setScalar((1 + p * 0.16) * boost);
+      h.halo.scale.setScalar((1 + p * 0.5) * boost);
+      h.halo.material.opacity = (0.14 + p * 0.24) * (isHover ? 1.5 : 1);
+      h.label.position.y = 0.7 + Math.sin(t * 1.7 + h.phase) * 0.055;
+      h.label.material.opacity = isHover ? 1 : 0.9;
+    }
+  } else {
+    // 室内动画（如果有，比如风扇可以转，目前留空）
+  }
+
+  // 相机动画
+  if (camAnim) {
+    camAnim.t += dt;
+    const k = Math.min(1, camAnim.t / camAnim.dur);
+    const e = easeInOutCubic(k);
+    camera.position.lerpVectors(camAnim.from, camAnim.to, e);
+    controls.target.lerpVectors(camAnim.fromT, camAnim.toT, e);
+    camera.lookAt(controls.target);
+    if (k >= 1) {
+      camAnim = null;
+      controls.enabled = true;
+      controls.update();
+    }
+  } else {
+    controls.update();
+  }
+
+  renderer.render(scene, camera);
+}
+
+// 昼夜切换（仅外部生效）
+let night = 0, nightTarget = 0;
+modeBtn.addEventListener('click', () => {
+  if (isIndoor) return;
+  nightTarget = nightTarget > 0.5 ? 0 : 1;
+  const isNight = nightTarget > 0.5;
+  modeBtn.classList.toggle('night', isNight);
+  brandEl.classList.toggle('night', isNight);
+  cardEl.classList.toggle('night', isNight);
+  modeBtn.querySelector('.mode-icon').textContent = isNight ? '🌙' : '☀️';
+  modeBtn.querySelector('.mode-text').textContent = isNight ? '夜晚' : '白天';
+  
+  // 简单处理昼夜色彩
+  const DAY_COLOR = { skyTop: '#a2c2d6', skyBottom: '#e6f0f5', sun: '#fff4e0', hemi: '#dcebf5', sea: '#7ab3c9', wall: '#f4f1ec' };
+  const NIGHT_COLOR = { skyTop: '#060a24', skyBottom: '#2b2b58', sun: '#93a7ff', hemi: '#2b3568', sea: '#1a2a4a', wall: '#8a9aaa' };
+  
+  // 只在外部场景应用颜色变化
+});
+
+// 重新计算并应用时间
+function applyTime(v) {
+  // 简单实现，让天空/海的颜色随 night 变量变化
+  if (isIndoor) return;
+}
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+});
+
+animate();
+</script>
+</body>
+</html>
